@@ -77,22 +77,59 @@ export default function DashboardPage() {
       const user = userStr ? JSON.parse(userStr) : null;
       const orgParam = user?.organizationId ? `?orgId=${user.organizationId}` : '';
 
-      const res = await fetch(`${API_BASE}/api/projects${orgParam}`);
-      if (res.ok) {
-        const data = await res.json();
-        const projs = data.projects || [];
-        setProjects(projs);
-        if (projs.length > 0) {
-          setSelectedProjectId(projs[0].id);
-          setCustomTarget(projs[0].targetBaseUrl || 'http://localhost:4000');
-          if (projs[0].scenarios?.[0]) {
-            const sc = projs[0].scenarios[0];
-            setSelectedScenario(sc);
-            setCustomVUs(sc.virtualUsers || 40);
-            setCustomDuration(sc.durationSec || 15);
-            setCustomPattern(sc.loadPattern || 'ramp-up');
-            return;
+      // 1. Check local browser projects first for instant feedback
+      let projs: any[] = [];
+      const storedProjectsRaw = localStorage.getItem('scalelab_projects');
+      if (storedProjectsRaw) {
+        try {
+          const localList = JSON.parse(storedProjectsRaw);
+          if (Array.isArray(localList) && localList.length > 0) {
+            projs = localList;
           }
+        } catch {}
+      }
+
+      // 2. Fetch from Next.js serverless route
+      try {
+        const res = await fetch(`/api/projects${orgParam}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.projects && data.projects.length > 0) {
+            // Merge with local projects
+            const combined = [...projs];
+            for (const p of data.projects) {
+              if (!combined.some((item) => item.id === p.id)) {
+                combined.push(p);
+              }
+            }
+            projs = combined;
+          }
+        }
+      } catch {}
+
+      // 3. Fallback to API gateway if available
+      if (projs.length === 0) {
+        try {
+          const res = await fetch(`${API_BASE}/api/projects${orgParam}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.projects && data.projects.length > 0) {
+              projs = data.projects;
+            }
+          }
+        } catch {}
+      }
+
+      if (projs.length > 0) {
+        setProjects(projs);
+        setSelectedProjectId(projs[0].id);
+        setCustomTarget(projs[0].targetBaseUrl || 'http://localhost:4000');
+        if (projs[0].scenarios?.[0]) {
+          const sc = projs[0].scenarios[0];
+          setSelectedScenario(sc);
+          setCustomVUs(sc.virtualUsers || 40);
+          setCustomDuration(sc.durationSec || 15);
+          setCustomPattern(sc.loadPattern || 'ramp-up');
         }
       }
     } catch {
@@ -105,6 +142,14 @@ export default function DashboardPage() {
       loadData();
     }
   }, [currentUser]);
+
+  useEffect(() => {
+    const handleProjectCreated = () => {
+      loadData();
+    };
+    window.addEventListener('scalelab_project_created', handleProjectCreated);
+    return () => window.removeEventListener('scalelab_project_created', handleProjectCreated);
+  }, []);
 
   // Set Target Profile (Simulate code optimization in the backend)
   const updateTargetProfile = async (version: 'v1_baseline' | 'v2_indexed' | 'v3_cached') => {

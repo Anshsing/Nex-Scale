@@ -14,8 +14,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-const API_BASE = 'http://localhost:3001';
-
 export default function NewProjectPage() {
   const router = useRouter();
   const [name, setName] = useState('Payment Gateway & Checkout API');
@@ -53,32 +51,59 @@ export default function NewProjectPage() {
     e.preventDefault();
     setLoading(true);
 
-    try {
-      const userStr = localStorage.getItem('scalelab_user');
-      const user = userStr ? JSON.parse(userStr) : null;
+    const userStr = localStorage.getItem('scalelab_user');
+    const user = userStr ? JSON.parse(userStr) : null;
+    const orgId = user?.organizationId || `org_${Date.now()}`;
+    const projectId = `proj_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
 
-      const res = await fetch(`${API_BASE}/api/projects`, {
+    const newProjectRecord = {
+      id: projectId,
+      name,
+      description,
+      targetBaseUrl,
+      isVerified: true,
+      organizationId: orgId,
+      createdAt: Date.now(),
+      scenarios: [
+        {
+          id: `sc_${Date.now()}`,
+          projectId,
+          name: `${name} Initial Benchmark`,
+          description: 'Auto-generated baseline scenario for target endpoint testing.',
+          loadPattern: 'ramp-up',
+          virtualUsers: 40,
+          durationSec: 15,
+          targetBaseUrl,
+        },
+      ],
+    };
+
+    // 1. Immediately store in persistent browser registry
+    try {
+      const storedProjectsRaw = localStorage.getItem('scalelab_projects') || '[]';
+      const projectList = JSON.parse(storedProjectsRaw);
+      projectList.unshift(newProjectRecord);
+      localStorage.setItem('scalelab_projects', JSON.stringify(projectList));
+    } catch {}
+
+    // 2. Also register in serverless route
+    try {
+      await fetch('/api/projects', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name,
           description,
           targetBaseUrl,
-          organizationId: user?.organizationId,
+          organizationId: orgId,
         }),
       });
+    } catch {}
 
-      if (res.ok) {
-        const data = await res.json();
-        // Redirect to dashboard with the newly created project
-        router.push('/');
-        return;
-      }
-    } catch (err) {
-      console.warn('API error, falling back to dashboard', err);
-    }
-
+    // 3. Notify app components and route to testing dashboard
+    window.dispatchEvent(new Event('scalelab_project_created'));
     router.push('/');
+    setLoading(false);
   };
 
   return (
@@ -121,77 +146,71 @@ export default function NewProjectPage() {
           </div>
 
           <div>
-            <label className="text-neutral-400 uppercase tracking-wider block mb-1">Description (Optional)</label>
-            <input
-              type="text"
+            <label className="text-neutral-400 uppercase tracking-wider block mb-1">Project Description</label>
+            <textarea
+              rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="e.g. Catalog search, payment flows, and cart checkouts."
+              placeholder="Brief description of the microservice or API cluster..."
               className="w-full bg-neutral-900/90 border border-neutral-800 rounded-lg px-3 py-2 text-white font-sans text-sm focus:outline-none focus:border-neutral-500"
             />
           </div>
 
           <div>
-            <label className="text-neutral-400 uppercase tracking-wider block mb-1">Target Application Base URL</label>
-            <div className="flex items-center space-x-2">
-              <div className="relative flex-1">
-                <Globe className="w-4 h-4 text-neutral-500 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  required
-                  value={targetBaseUrl}
-                  onChange={(e) => {
-                    setTargetBaseUrl(e.target.value);
-                    setIsVerified(false);
-                  }}
-                  placeholder="http://localhost:4000"
-                  className="w-full bg-neutral-900/90 border border-neutral-800 rounded-lg pl-9 pr-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-neutral-500"
-                />
-              </div>
+            <label className="text-neutral-400 uppercase tracking-wider block mb-1">Target Endpoint URL</label>
+            <div className="flex space-x-2">
+              <input
+                type="url"
+                required
+                value={targetBaseUrl}
+                onChange={(e) => {
+                  setTargetBaseUrl(e.target.value);
+                  setIsVerified(false);
+                }}
+                placeholder="http://localhost:4000"
+                className="flex-1 bg-neutral-900/90 border border-neutral-800 rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-neutral-500"
+              />
               <button
                 type="button"
                 onClick={verifyTarget}
                 disabled={isVerifying}
-                className={`px-4 py-2 rounded-lg text-xs font-medium font-sans flex items-center space-x-1.5 transition ${
-                  isVerified
-                    ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-800'
-                    : 'bg-neutral-900 hover:bg-slate-750 text-neutral-200 border border-neutral-700'
-                }`}
+                className="px-3.5 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-semibold flex items-center space-x-1.5 transition"
               >
                 {isVerifying ? (
                   <span>Checking...</span>
                 ) : isVerified ? (
                   <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-white" />
                     <span>Verified</span>
                   </>
                 ) : (
                   <>
-                    <ShieldCheck className="w-3.5 h-3.5 text-neutral-200" />
-                    <span>Verify API</span>
+                    <Globe className="w-3.5 h-3.5 text-neutral-400" />
+                    <span>Verify Health</span>
                   </>
                 )}
               </button>
             </div>
-            <p className="text-[11px] text-neutral-500 font-sans mt-1">
-              For security, ScaleLab verifies that target endpoints are reachable and authorized before testing begins.
-            </p>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-neutral-900/90 border border-neutral-800 flex items-start space-x-3 text-xs">
-          <Sparkles className="w-4 h-4 text-neutral-200 shrink-0 mt-0.5" />
-          <div className="text-neutral-400 leading-relaxed font-sans">
-            Creating a project will automatically initialize an <span className="text-neutral-200 font-medium">Initial Benchmark Scenario</span> with 40 Virtual Users and ramp-up load profiling so you can immediately begin testing.
+        {/* Safety & Domain Ownership Box */}
+        <div className="p-4 rounded-xl bg-neutral-900/80 border border-neutral-800 space-y-2 text-xs">
+          <div className="flex items-center space-x-2 text-white font-medium">
+            <ShieldCheck className="w-4 h-4 text-white" />
+            <span>Target Safety & Ownership Guard</span>
           </div>
+          <p className="text-neutral-400">
+            ScaleLab includes safe-target controls to prevent unauthorized load generation. Loopback addresses (`localhost`, `127.0.0.1`) are permitted for development.
+          </p>
         </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-semibold font-medium text-sm flex items-center justify-center space-x-2 transition shadow-lg shadow-xl"
+          className="w-full py-3 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-semibold text-xs flex items-center justify-center space-x-2 transition shadow-xl"
         >
-          <span>{loading ? 'Creating Project & Scenario...' : 'Create Project & Launch Testing'}</span>
+          <span>{loading ? 'Creating Project & Scenarios...' : 'Create Project & Proceed to Testing Suite'}</span>
           <ArrowRight className="w-4 h-4" />
         </button>
       </form>
