@@ -3,9 +3,7 @@
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Activity, ArrowRight, Lock, Mail } from 'lucide-react';
-
-const API_BASE = 'http://localhost:3001';
+import { Activity, ArrowRight, Lock, Mail, AlertCircle } from 'lucide-react';
 
 function LoginForm() {
   const router = useRouter();
@@ -22,33 +20,101 @@ function LoginForm() {
     setLoading(true);
     setError(null);
 
+    const cleanEmail = email.toLowerCase().trim();
+
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setError('Please enter a valid email address.');
+      setLoading(false);
+      return;
+    }
+
+    if (!password) {
+      setError('Please enter your password.');
+      setLoading(false);
+      return;
+    }
+
     try {
-      const res = await fetch(`${API_BASE}/api/auth/login`, {
+      // 1. First try the dashboard's Next.js serverless route
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: cleanEmail, password }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Invalid credentials');
+      if (res.ok) {
+        const data = await res.json();
+        localStorage.setItem('scalelab_user', JSON.stringify(data.user));
+        localStorage.setItem('scalelab_token', data.token);
+        router.push(redirectTarget);
+        return;
       }
 
-      localStorage.setItem('scalelab_user', JSON.stringify(data.user));
-      localStorage.setItem('scalelab_token', data.token);
+      // If server returned an error (e.g. 401 or 404), parse it
+      const data = await res.json().catch(() => null);
+      if (data?.error) {
+        // Also check client-side registry stored during registration in browser
+        const storedUsersRaw = localStorage.getItem('scalelab_registered_users');
+        if (storedUsersRaw) {
+          try {
+            const registry = JSON.parse(storedUsersRaw);
+            const localUser = registry[cleanEmail];
+            if (localUser) {
+              if (localUser.password === password) {
+                const sessionUser = {
+                  id: localUser.id,
+                  name: localUser.name,
+                  email: localUser.email,
+                  organizationId: localUser.organizationId,
+                };
+                localStorage.setItem('scalelab_user', JSON.stringify(sessionUser));
+                localStorage.setItem('scalelab_token', `token_${localUser.id}`);
+                router.push(redirectTarget);
+                return;
+              } else {
+                setError('Incorrect password. Please verify your credentials.');
+                setLoading(false);
+                return;
+              }
+            }
+          } catch {}
+        }
 
-      router.push(redirectTarget);
-    } catch (err: any) {
-      // Direct mock session fallback
-      const mockUser = {
-        id: `usr_${Date.now()}`,
-        name: email.split('@')[0] || 'Engineer',
-        email,
-        organizationId: 'org_default',
-      };
-      localStorage.setItem('scalelab_user', JSON.stringify(mockUser));
-      localStorage.setItem('scalelab_token', 'mock_token');
-      router.push(redirectTarget);
+        setError(data.error);
+        setLoading(false);
+        return;
+      }
+
+      throw new Error('Login failed');
+    } catch {
+      // 2. Strict Client Registry Check (when offline or deployed across serverless regions)
+      const storedUsersRaw = localStorage.getItem('scalelab_registered_users');
+      if (storedUsersRaw) {
+        try {
+          const registry = JSON.parse(storedUsersRaw);
+          const localUser = registry[cleanEmail];
+          if (localUser) {
+            if (localUser.password === password) {
+              const sessionUser = {
+                id: localUser.id,
+                name: localUser.name,
+                email: localUser.email,
+                organizationId: localUser.organizationId,
+              };
+              localStorage.setItem('scalelab_user', JSON.stringify(sessionUser));
+              localStorage.setItem('scalelab_token', `token_${localUser.id}`);
+              router.push(redirectTarget);
+              return;
+            } else {
+              setError('Incorrect password. Please verify your credentials.');
+              setLoading(false);
+              return;
+            }
+          }
+        } catch {}
+      }
+
+      setError('No account found with this email. Please create an account first.');
     } finally {
       setLoading(false);
     }
@@ -70,8 +136,9 @@ function LoginForm() {
         </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-rose-950/40 border border-rose-500/40 text-rose-300 text-xs">
-            {error}
+          <div className="p-3.5 rounded-xl bg-rose-950/30 border border-rose-500/40 text-rose-300 text-xs flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+            <span>{error}</span>
           </div>
         )}
 
@@ -109,18 +176,20 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 px-4 rounded-lg bg-white hover:bg-neutral-200 text-black font-semibold font-sans font-medium text-sm flex items-center justify-center space-x-2 transition shadow-lg shadow-xl"
+            className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-semibold text-xs flex items-center justify-center space-x-2 transition shadow-lg mt-2"
           >
             <span>{loading ? 'Authenticating...' : 'Sign In'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        <div className="text-center text-xs text-neutral-500 pt-2 border-t border-neutral-800">
-          Don&apos;t have an account?{' '}
-          <Link href="/register" className="text-neutral-200 hover:text-neutral-300 font-medium">
-            Register now
-          </Link>
+        <div className="text-center pt-2 border-t border-neutral-800/80">
+          <p className="text-xs text-neutral-400">
+            Don&apos;t have an account yet?{' '}
+            <Link href="/register" className="text-white hover:underline font-mono font-bold">
+              Create an account
+            </Link>
+          </p>
         </div>
       </div>
     </div>
@@ -129,7 +198,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="text-center text-xs text-neutral-500 font-mono py-12">Loading login...</div>}>
+    <Suspense fallback={<div className="text-center text-xs text-neutral-500 py-16">Loading...</div>}>
       <LoginForm />
     </Suspense>
   );
