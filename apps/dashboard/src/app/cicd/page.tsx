@@ -15,6 +15,7 @@ import {
   Play,
   RotateCcw,
 } from 'lucide-react';
+import InfoButton from '@/components/InfoButton';
 
 const API_BASE = 'http://localhost:3001';
 
@@ -175,9 +176,20 @@ jobs:
             <GitBranch className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white">
-              CI/CD Continuous Performance Regression Gates
-            </h1>
+            <div className="flex items-center space-x-2">
+              <h1 className="text-2xl font-bold tracking-tight text-white">
+                CI/CD Continuous Performance Regression Gates
+              </h1>
+              <InfoButton
+                title="CI/CD Performance Quality Gates"
+                description="Embed automated performance assertions into your deployment pipelines. Halts PR merges whenever code introduces latency regressions or breaches error rate thresholds."
+                features={[
+                  'REST webhook trigger (/api/ci/gate) for GitHub Actions and GitLab CI',
+                  'Hard SLA enforcement (P95 latency ceilings & max error rate %)',
+                  'Markdown report generator for automated PR status comments',
+                ]}
+              />
+            </div>
             <p className="text-xs text-neutral-400">
               Automatically block pull requests that degrade P95 latency or exceed error rate SLAs.
             </p>
@@ -257,7 +269,7 @@ jobs:
               <button
                 onClick={handleTriggerGate}
                 disabled={isSimulatingCheck}
-                className="px-3.5 py-1.5 rounded-lg bg-white text-black hover:bg-neutral-200 text-xs font-medium text-white flex items-center space-x-1.5 transition shadow"
+                className="px-3.5 py-1.5 rounded-lg bg-white hover:bg-neutral-200 text-xs font-semibold text-black flex items-center space-x-1.5 transition shadow"
               >
                 {isSimulatingCheck ? (
                   <>

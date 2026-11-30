@@ -14,6 +14,7 @@ import {
   Layers,
   Sparkles,
 } from 'lucide-react';
+import InfoButton from '@/components/InfoButton';
 
 const API_BASE = 'http://localhost:3001';
 
@@ -114,9 +115,20 @@ function CompareContent() {
             <GitCompare className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white">
-              Optimization Experiment Comparison
-            </h1>
+            <div className="flex items-center space-x-2">
+              <h1 className="text-2xl font-bold tracking-tight text-white">
+                Optimization Experiment Comparison
+              </h1>
+              <InfoButton
+                title="Experiment Comparison Lab"
+                description="Compare baseline vs. candidate runs side-by-side. Formulates exact mathematical percentage deltas for latency drops and throughput improvements."
+                features={[
+                  'Mathematical delta scoring: ((T_baseline - T_candidate) / T_baseline) * 100',
+                  'Parametric percentile comparison (P50, P90, P95, P99)',
+                  'Automated verification scorecard for architectural releases',
+                ]}
+              />
+            </div>
             <p className="text-xs text-neutral-400">
               Scientifically evaluate before-and-after performance benchmarks against your SLA targets.
             </p>

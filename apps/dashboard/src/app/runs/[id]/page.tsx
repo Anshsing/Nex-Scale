@@ -19,6 +19,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import { AggregatedRunResult, BottleneckDiagnosis, ScenarioConfig } from '@scalelab/shared-types';
+import InfoButton from '@/components/InfoButton';
 
 const API_BASE = 'http://localhost:3001';
 
@@ -97,6 +98,15 @@ export default function RunReportPage() {
             <h1 className="text-2xl font-bold tracking-tight text-white">
               Benchmark Run Report
             </h1>
+            <InfoButton
+              title="Benchmark Run Report"
+              description="Full telemetry post-mortem of an executed load test. Shows statistical percentile distributions, AI root-cause diagnostics, and HTTP status breakdown."
+              features={[
+                'Parametric percentiles: P50 median, P90, P95 SLA target, and P99 tail latency',
+                'AI-driven bottleneck diagnosis with concrete remediation suggestions',
+                'HTTP status code breakdown and distributed trace waterfall correlation',
+              ]}
+            />
             <span className="px-2.5 py-0.5 rounded-full text-xs font-mono bg-neutral-900 text-neutral-300 border border-neutral-700">
               {runId}
             </span>
@@ -134,7 +144,7 @@ export default function RunReportPage() {
               downloadAnchor.click();
               downloadAnchor.remove();
             }}
-            className="px-3.5 py-2 rounded-lg bg-white text-black hover:bg-neutral-200 text-xs font-medium text-white flex items-center space-x-2 transition shadow-lg shadow-xl"
+            className="px-3.5 py-2 rounded-lg bg-white hover:bg-neutral-200 text-xs font-semibold text-black flex items-center space-x-2 transition shadow-lg shadow-xl"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export Report JSON</span>

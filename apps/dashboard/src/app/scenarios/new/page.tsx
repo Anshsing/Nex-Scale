@@ -17,6 +17,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { HttpMethod, LoadPattern, ScenarioConfig, ScenarioStep } from '@scalelab/shared-types';
+import InfoButton from '@/components/InfoButton';
 
 const API_BASE = 'http://localhost:3001';
 
@@ -179,9 +180,20 @@ export default function NewScenarioPage() {
               <Layers className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-white">
-                Visual Scenario Designer
-              </h1>
+              <div className="flex items-center space-x-2">
+                <h1 className="text-2xl font-bold tracking-tight text-white">
+                  Visual Scenario Designer
+                </h1>
+                <InfoButton
+                  title="Scenario Designer"
+                  description="Compose realistic multi-step user traffic sequences. Configure virtual user ramp-up duration, load distribution patterns, and SLA failure thresholds."
+                  features={[
+                    'Traffic profiles: Ramp-Up, Constant, Spike, and Stress loads',
+                    'Target domain authorization and loopback health checks',
+                    'Multi-step user journeys (GET, POST, headers, payloads, assertions)',
+                  ]}
+                />
+              </div>
               <p className="text-xs text-neutral-400">
                 Build realistic traffic simulations, multi-step API journeys, and strict SLA latency gates.
               </p>
@@ -191,7 +203,7 @@ export default function NewScenarioPage() {
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="px-4 py-2.5 rounded-lg bg-white text-black hover:bg-neutral-200 text-xs font-medium text-white flex items-center space-x-2 transition shadow-lg shadow-xl"
+            className="px-4 py-2.5 rounded-lg bg-white hover:bg-neutral-200 text-xs font-semibold text-black flex items-center space-x-2 transition shadow-lg shadow-xl"
           >
             <Save className="w-4 h-4" />
             <span>{isSaving ? 'Saving Scenario...' : 'Save Scenario'}</span>

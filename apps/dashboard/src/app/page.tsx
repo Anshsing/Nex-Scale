@@ -26,6 +26,7 @@ import {
   BottleneckDiagnosis,
 } from '@scalelab/shared-types';
 import LandingHero from '@/components/LandingHero';
+import InfoButton from '@/components/InfoButton';
 
 const API_BASE = 'http://localhost:3001';
 const TARGET_API = 'http://localhost:4000';
@@ -475,6 +476,15 @@ export default function DashboardPage() {
           <div className="flex items-center space-x-2 text-[11px] font-mono text-neutral-400 uppercase tracking-widest">
             <Zap className="w-3.5 h-3.5 text-white" />
             <span>Optimization Experiment Laboratory</span>
+            <InfoButton
+              title="ScaleLab Testing Suite & Optimization Lab"
+              description="Configure load parameters (Virtual Users, duration, traffic patterns) and execute benchmarks against your microservices. Live telemetry updates parametric percentiles (P50–P99) in real time."
+              features={[
+                'Multi-profile architectural comparison (v1 Baseline vs v2 Indexed vs v3 Cached)',
+                '1 Hz live telemetry streaming via Server-Sent Events (SSE)',
+                'Automated AI diagnostic advisor providing confirmed facts, hypotheses, and SQL fixes',
+              ]}
+            />
           </div>
           <h2 className="text-lg font-bold text-white mt-1">
             Target E-Commerce Architecture Mode
