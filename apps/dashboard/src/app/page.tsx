@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   Play,
   RotateCcw,
@@ -15,6 +16,8 @@ import {
   Database,
   BarChart3,
   Clock,
+  PlusCircle,
+  Lock,
 } from 'lucide-react';
 import {
   ScenarioConfig,
@@ -22,11 +25,15 @@ import {
   MetricSnapshot,
   BottleneckDiagnosis,
 } from '@scalelab/shared-types';
+import LandingHero from '@/components/LandingHero';
 
 const API_BASE = 'http://localhost:3001';
 const TARGET_API = 'http://localhost:4000';
 
 export default function DashboardPage() {
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+
   const [projects, setProjects] = useState<any[]>([]);
   const [selectedScenario, setSelectedScenario] = useState<any>(null);
   const [isRunning, setIsRunning] = useState(false);
@@ -49,41 +56,55 @@ export default function DashboardPage() {
   const [customPattern, setCustomPattern] = useState<string>('ramp-up');
   const [customTarget, setCustomTarget] = useState<string>('http://localhost:4000');
 
-  // Load Data
-  const DEFAULT_FALLBACK_SCENARIO = {
-    id: 'demo-scenario',
-    name: 'E-Commerce Peak Catalog Traffic',
-    description: 'Simulates concurrent users browsing and searching catalog products.',
-    loadPattern: 'ramp-up',
-    virtualUsers: 40,
-    durationSec: 15,
-  };
+  // Selected Project State
+  const [selectedProjectId, setSelectedProjectId] = useState<string>('');
+
+  // Check auth from local storage
+  useEffect(() => {
+    try {
+      const userStr = localStorage.getItem('scalelab_user');
+      if (userStr) {
+        setCurrentUser(JSON.parse(userStr));
+      }
+    } catch {}
+    setAuthChecked(true);
+  }, []);
 
   // Fetch initial project & scenario data
   const loadData = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/projects`);
+      const userStr = localStorage.getItem('scalelab_user');
+      const user = userStr ? JSON.parse(userStr) : null;
+      const orgParam = user?.organizationId ? `?orgId=${user.organizationId}` : '';
+
+      const res = await fetch(`${API_BASE}/api/projects${orgParam}`);
       if (res.ok) {
         const data = await res.json();
-        setProjects(data.projects || []);
-        if (data.projects?.[0]?.scenarios?.[0]) {
-          const sc = data.projects[0].scenarios[0];
-          setSelectedScenario(sc);
-          setCustomVUs(sc.virtualUsers || 40);
-          setCustomDuration(sc.durationSec || 15);
-          setCustomPattern(sc.loadPattern || 'ramp-up');
-          return;
+        const projs = data.projects || [];
+        setProjects(projs);
+        if (projs.length > 0) {
+          setSelectedProjectId(projs[0].id);
+          setCustomTarget(projs[0].targetBaseUrl || 'http://localhost:4000');
+          if (projs[0].scenarios?.[0]) {
+            const sc = projs[0].scenarios[0];
+            setSelectedScenario(sc);
+            setCustomVUs(sc.virtualUsers || 40);
+            setCustomDuration(sc.durationSec || 15);
+            setCustomPattern(sc.loadPattern || 'ramp-up');
+            return;
+          }
         }
       }
     } catch {
       // Backend might be offline or starting up
     }
-    setSelectedScenario(DEFAULT_FALLBACK_SCENARIO);
   };
 
   useEffect(() => {
-    loadData();
-  }, []);
+    if (currentUser) {
+      loadData();
+    }
+  }, [currentUser]);
 
   // Set Target Profile (Simulate code optimization in the backend)
   const updateTargetProfile = async (version: 'v1_baseline' | 'v2_indexed' | 'v3_cached') => {
@@ -354,49 +375,96 @@ export default function DashboardPage() {
     }, 700);
   };
 
+  // 1. If not logged in yet, render Public Landing Page!
+  if (authChecked && !currentUser) {
+    return <LandingHero />;
+  }
+
+  // 2. If logged in but has no projects yet, render "Create your first project" screen
+  if (authChecked && currentUser && projects.length === 0) {
+    return (
+      <div className="max-w-xl mx-auto py-16 text-center space-y-6">
+        <div className="w-16 h-16 rounded-2xl bg-white/5 border border-neutral-700/60 flex items-center justify-center text-white mx-auto shadow-2xl backdrop-blur-xl">
+          <Layers className="w-8 h-8" />
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-2xl font-bold tracking-tight text-white">
+            Welcome, {currentUser.name}! Let&apos;s create your first project.
+          </h2>
+          <p className="text-xs text-neutral-400 max-w-md mx-auto">
+            ScaleLab requires a target project API endpoint to run benchmarks, capture waterfalls, and test performance.
+          </p>
+        </div>
+        <div className="p-6 rounded-2xl bg-neutral-950/80 border border-neutral-800 space-y-4 backdrop-blur-xl shadow-2xl">
+          <div className="text-xs text-neutral-300 font-mono text-left space-y-2">
+            <div className="flex items-center space-x-2">
+              <span className="w-5 h-5 rounded-full bg-neutral-900 text-white border border-neutral-700 flex items-center justify-center font-bold">1</span>
+              <span>Define your application project name</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span className="w-5 h-5 rounded-full bg-neutral-900 text-white border border-neutral-700 flex items-center justify-center font-bold">2</span>
+              <span>Provide your input target API URL (e.g. http://localhost:4000)</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span className="w-5 h-5 rounded-full bg-neutral-900 text-white border border-neutral-700 flex items-center justify-center font-bold">3</span>
+              <span>Execute automated benchmarks & diagnose bottlenecks</span>
+            </div>
+          </div>
+          <Link
+            href="/projects/new"
+            className="w-full py-3 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-semibold text-xs flex items-center justify-center space-x-2 transition shadow-xl"
+          >
+            <span>Create Project & Connect Target API</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 relative z-10">
       {/* Top Banner: Optimization Laboratory Switcher */}
-      <div className="p-4 rounded-xl bg-gradient-to-r from-slate-900 via-[#0d1627] to-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+      <div className="p-5 rounded-2xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800/80 flex flex-wrap items-center justify-between gap-4 shadow-2xl">
         <div>
-          <div className="flex items-center space-x-2 text-xs font-mono text-sky-400 uppercase tracking-widest">
-            <Zap className="w-3.5 h-3.5" />
+          <div className="flex items-center space-x-2 text-[11px] font-mono text-neutral-400 uppercase tracking-widest">
+            <Zap className="w-3.5 h-3.5 text-white" />
             <span>Optimization Experiment Laboratory</span>
           </div>
-          <h2 className="text-lg font-bold text-slate-100 mt-1">
+          <h2 className="text-lg font-bold text-white mt-1">
             Target E-Commerce Architecture Mode
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-neutral-400">
             Switch optimization versions on the target to reproduce and scientifically measure latency improvements.
           </p>
         </div>
-        <div className="flex items-center space-x-2 bg-slate-950 p-1 rounded-lg border border-slate-800">
+        <div className="flex items-center space-x-2 bg-neutral-900/90 p-1 rounded-xl border border-neutral-800">
           <button
             onClick={() => updateTargetProfile('v1_baseline')}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition ${
               targetVersion === 'v1_baseline'
-                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-white text-black shadow-lg font-semibold'
+                : 'text-neutral-400 hover:text-white'
             }`}
           >
             v1: Baseline (Unindexed, N+1)
           </button>
           <button
             onClick={() => updateTargetProfile('v2_indexed')}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition ${
               targetVersion === 'v2_indexed'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-white text-black shadow-lg font-semibold'
+                : 'text-neutral-400 hover:text-white'
             }`}
           >
             v2: DB Indexed & Tuned
           </button>
           <button
             onClick={() => updateTargetProfile('v3_cached')}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition ${
               targetVersion === 'v3_cached'
-                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-white text-black shadow-lg font-semibold'
+                : 'text-neutral-400 hover:text-white'
             }`}
           >
             v3: Redis Caching Enabled
@@ -408,30 +476,72 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left: Test Configuration & Trigger */}
         <div className="lg:col-span-1 space-y-6">
-          <div className="p-6 rounded-xl bg-slate-900/90 border border-slate-800 space-y-5">
+          <div className="p-6 rounded-2xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800/80 space-y-5 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-slate-200 flex items-center space-x-2">
-                <Layers className="w-4 h-4 text-sky-400" />
-                <span>Test Scenario</span>
+              <h3 className="font-semibold text-white flex items-center space-x-2">
+                <Layers className="w-4 h-4 text-neutral-400" />
+                <span>Test Configuration</span>
               </h3>
-              <a
-                href="/scenarios/new"
-                className="text-xs text-sky-400 hover:text-sky-300 flex items-center space-x-1 font-mono hover:underline"
-              >
-                <span>+ Design Scenario</span>
-              </a>
+              <div className="flex items-center space-x-2">
+                <a
+                  href="/projects/new"
+                  className="text-xs text-neutral-400 hover:text-white font-mono transition"
+                >
+                  + Project
+                </a>
+                <span className="text-neutral-700">|</span>
+                <a
+                  href="/scenarios/new"
+                  className="text-xs text-neutral-400 hover:text-white font-mono transition"
+                >
+                  + Scenario
+                </a>
+              </div>
             </div>
 
-            {/* Scenario Switcher Dropdown */}
-            {projects[0]?.scenarios && projects[0].scenarios.length > 0 && (
+            {/* Project Switcher */}
+            {projects.length > 0 && (
               <div>
-                <label className="text-[10px] font-mono text-slate-500 uppercase block mb-1">
-                  Active Preset Scenario
+                <label className="text-[10px] font-mono text-neutral-500 uppercase block mb-1">
+                  Active Project
+                </label>
+                <select
+                  value={selectedProjectId}
+                  onChange={(e) => {
+                    const proj = projects.find((p) => p.id === e.target.value);
+                    if (proj) {
+                      setSelectedProjectId(proj.id);
+                      setCustomTarget(proj.targetBaseUrl || 'http://localhost:4000');
+                      if (proj.scenarios?.[0]) {
+                        setSelectedScenario(proj.scenarios[0]);
+                        setCustomVUs(proj.scenarios[0].virtualUsers || 40);
+                        setCustomDuration(proj.scenarios[0].durationSec || 15);
+                        setCustomPattern(proj.scenarios[0].loadPattern || 'ramp-up');
+                      }
+                    }
+                  }}
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-xs font-mono text-neutral-200 font-semibold focus:outline-none focus:border-neutral-500"
+                >
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.targetBaseUrl})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* Scenario Switcher Dropdown */}
+            {projects.find((p) => p.id === selectedProjectId)?.scenarios && (
+              <div>
+                <label className="text-[10px] font-mono text-neutral-500 uppercase block mb-1">
+                  Preset Scenario
                 </label>
                 <select
                   value={selectedScenario?.id || ''}
                   onChange={(e) => {
-                    const found = projects[0]?.scenarios?.find((s: any) => s.id === e.target.value);
+                    const activeP = projects.find((p) => p.id === selectedProjectId);
+                    const found = activeP?.scenarios?.find((s: any) => s.id === e.target.value);
                     if (found) {
                       setSelectedScenario(found);
                       setCustomVUs(found.virtualUsers || 40);
@@ -439,13 +549,15 @@ export default function DashboardPage() {
                       setCustomPattern(found.loadPattern || 'ramp-up');
                     }
                   }}
-                  className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs font-mono text-slate-200 focus:outline-none focus:border-sky-500"
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-xs font-mono text-neutral-300 focus:outline-none focus:border-neutral-500"
                 >
-                  {projects[0].scenarios.map((s: any) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({s.virtualUsers} VUs, {s.loadPattern})
-                    </option>
-                  ))}
+                  {projects
+                    .find((p) => p.id === selectedProjectId)
+                    ?.scenarios.map((s: any) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.virtualUsers} VUs, {s.loadPattern})
+                      </option>
+                    ))}
                 </select>
               </div>
             )}
@@ -453,39 +565,39 @@ export default function DashboardPage() {
             {selectedScenario ? (
               <div className="space-y-4">
                 <div>
-                  <div className="text-sm font-medium text-slate-200">{selectedScenario.name}</div>
-                  <div className="text-xs text-slate-400 mt-0.5">{selectedScenario.description}</div>
+                  <div className="text-sm font-medium text-white">{selectedScenario.name}</div>
+                  <div className="text-xs text-neutral-400 mt-0.5">{selectedScenario.description}</div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-xs font-mono">
-                  <div className="p-2.5 rounded bg-slate-950 border border-slate-800/80">
-                    <label className="text-slate-500 block text-[10px] uppercase font-bold">VIRTUAL USERS (VUs)</label>
+                  <div className="p-2.5 rounded-xl bg-neutral-900/90 border border-neutral-800">
+                    <label className="text-neutral-500 block text-[10px] uppercase font-bold">VIRTUAL USERS (VUs)</label>
                     <input
                       type="number"
                       min={1}
                       max={5000}
                       value={customVUs}
                       onChange={(e) => setCustomVUs(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                      className="w-full bg-slate-900 border border-slate-700/80 rounded px-2 py-1 text-slate-100 font-bold text-sm mt-1 focus:outline-none focus:border-sky-500"
+                      className="w-full bg-black border border-neutral-700 rounded-lg px-2 py-1 text-white font-bold text-sm mt-1 focus:outline-none focus:border-white"
                     />
                   </div>
-                  <div className="p-2.5 rounded bg-slate-950 border border-slate-800/80">
-                    <label className="text-slate-500 block text-[10px] uppercase font-bold">DURATION (SEC)</label>
+                  <div className="p-2.5 rounded-xl bg-neutral-900/90 border border-neutral-800">
+                    <label className="text-neutral-500 block text-[10px] uppercase font-bold">DURATION (SEC)</label>
                     <input
                       type="number"
                       min={5}
                       max={3600}
                       value={customDuration}
                       onChange={(e) => setCustomDuration(Math.max(5, parseInt(e.target.value, 10) || 5))}
-                      className="w-full bg-slate-900 border border-slate-700/80 rounded px-2 py-1 text-slate-100 font-bold text-sm mt-1 focus:outline-none focus:border-sky-500"
+                      className="w-full bg-black border border-neutral-700 rounded-lg px-2 py-1 text-white font-bold text-sm mt-1 focus:outline-none focus:border-white"
                     />
                   </div>
-                  <div className="p-2.5 rounded bg-slate-950 border border-slate-800/80">
-                    <label className="text-slate-500 block text-[10px] uppercase font-bold">LOAD PATTERN</label>
+                  <div className="p-2.5 rounded-xl bg-neutral-900/90 border border-neutral-800">
+                    <label className="text-neutral-500 block text-[10px] uppercase font-bold">LOAD PATTERN</label>
                     <select
                       value={customPattern}
                       onChange={(e) => setCustomPattern(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700/80 rounded px-2 py-1 text-sky-400 font-bold text-xs mt-1 capitalize focus:outline-none focus:border-sky-500"
+                      className="w-full bg-black border border-neutral-700 rounded-lg px-2 py-1 text-white font-bold text-xs mt-1 capitalize focus:outline-none focus:border-white"
                     >
                       <option value="ramp-up">Ramp-Up</option>
                       <option value="constant">Constant</option>
@@ -493,13 +605,13 @@ export default function DashboardPage() {
                       <option value="stress">Stress</option>
                     </select>
                   </div>
-                  <div className="p-2.5 rounded bg-slate-950 border border-slate-800/80">
-                    <label className="text-slate-500 block text-[10px] uppercase font-bold">TARGET NODE</label>
+                  <div className="p-2.5 rounded-xl bg-neutral-900/90 border border-neutral-800">
+                    <label className="text-neutral-500 block text-[10px] uppercase font-bold">TARGET NODE</label>
                     <input
                       type="text"
                       value={customTarget}
                       onChange={(e) => setCustomTarget(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700/80 rounded px-2 py-1 text-slate-200 text-xs mt-1 focus:outline-none focus:border-sky-500 truncate"
+                      className="w-full bg-black border border-neutral-700 rounded-lg px-2 py-1 text-neutral-300 text-xs mt-1 focus:outline-none focus:border-white truncate"
                     />
                   </div>
                 </div>
@@ -507,53 +619,53 @@ export default function DashboardPage() {
                 <button
                   onClick={handleStartTest}
                   disabled={isRunning}
-                  className={`w-full py-3 px-4 rounded-lg font-medium text-sm flex items-center justify-center space-x-2 transition shadow-lg ${
+                  className={`w-full py-3 px-4 rounded-xl font-semibold text-xs flex items-center justify-center space-x-2 transition shadow-xl ${
                     isRunning
-                      ? 'bg-amber-600/50 text-amber-200 cursor-not-allowed'
-                      : 'bg-sky-600 hover:bg-sky-500 text-white shadow-sky-600/20'
+                      ? 'bg-neutral-800 text-neutral-400 cursor-not-allowed border border-neutral-700'
+                      : 'bg-white hover:bg-neutral-200 text-black border border-white'
                   }`}
                 >
                   {isRunning ? (
                     <>
-                      <RotateCcw className="w-4 h-4 animate-spin" />
-                      <span>Generating Load...</span>
+                      <RotateCcw className="w-4 h-4 animate-spin text-white" />
+                      <span>Generating Concurrent Load...</span>
                     </>
                   ) : (
                     <>
-                      <Play className="w-4 h-4 fill-white" />
+                      <Play className="w-4 h-4 fill-black text-black" />
                       <span>Start Benchmark Run</span>
                     </>
                   )}
                 </button>
               </div>
             ) : (
-              <div className="text-xs text-slate-500">Connecting to API service...</div>
+              <div className="text-xs text-neutral-500 font-mono">Connecting to API service...</div>
             )}
           </div>
 
           {/* Quick Metrics Comparison Card */}
           {comparisonSummary && (
-            <div className="p-5 rounded-xl bg-emerald-950/20 border border-emerald-500/30 space-y-3">
-              <div className="flex items-center space-x-2 text-emerald-400 font-semibold text-xs tracking-wider uppercase">
+            <div className="p-5 rounded-2xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800 space-y-3 shadow-2xl">
+              <div className="flex items-center space-x-2 text-white font-semibold text-xs tracking-wider uppercase">
                 <TrendingUp className="w-4 h-4" />
                 <span>Measured Optimization Delta</span>
               </div>
               <div className="grid grid-cols-2 gap-3 pt-2">
-                <div>
-                  <div className="text-xs text-slate-400">P95 Latency Reduction</div>
-                  <div className="text-2xl font-bold text-emerald-400">
+                <div className="p-3 rounded-xl bg-neutral-900/70 border border-neutral-800">
+                  <div className="text-xs text-neutral-400">P95 Latency Reduction</div>
+                  <div className="text-2xl font-bold text-white font-mono">
                     {comparisonSummary.latencyDelta}%
                   </div>
-                  <div className="text-[11px] text-slate-500 font-mono">
+                  <div className="text-[11px] text-neutral-500 font-mono">
                     {comparisonSummary.baselineP95}ms → {comparisonSummary.currentP95}ms
                   </div>
                 </div>
-                <div>
-                  <div className="text-xs text-slate-400">Throughput Gain</div>
-                  <div className="text-2xl font-bold text-emerald-400">
+                <div className="p-3 rounded-xl bg-neutral-900/70 border border-neutral-800">
+                  <div className="text-xs text-neutral-400">Throughput Gain</div>
+                  <div className="text-2xl font-bold text-white font-mono">
                     +{comparisonSummary.rpsDelta}%
                   </div>
-                  <div className="text-[11px] text-slate-500 font-mono">Requests / Second</div>
+                  <div className="text-[11px] text-neutral-500 font-mono">Requests / Second</div>
                 </div>
               </div>
             </div>
@@ -564,66 +676,67 @@ export default function DashboardPage() {
         <div className="lg:col-span-2 space-y-6">
           {/* Real-time KPI Metric Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
-              <div className="flex items-center justify-between text-slate-400 text-xs">
+            <div className="p-4 rounded-2xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800/80 shadow-2xl">
+              <div className="flex items-center justify-between text-neutral-400 text-xs">
                 <span>P95 LATENCY</span>
-                <Clock className="w-3.5 h-3.5 text-sky-400" />
+                <Clock className="w-3.5 h-3.5 text-neutral-400" />
               </div>
-              <div className="text-2xl font-bold font-mono text-slate-100 mt-1">
+              <div className="text-2xl font-bold font-mono text-white mt-1">
                 {currentTick ? `${currentTick.p95LatencyMs}ms` : completedResult ? `${completedResult.latency.p95}ms` : '—'}
               </div>
-              <div className="text-[11px] text-slate-500 mt-1">95% completed within</div>
+              <div className="text-[11px] text-neutral-500 mt-1">95% completed within</div>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
-              <div className="flex items-center justify-between text-slate-400 text-xs">
+            <div className="p-4 rounded-2xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800/80 shadow-2xl">
+              <div className="flex items-center justify-between text-neutral-400 text-xs">
                 <span>THROUGHPUT</span>
-                <BarChart3 className="w-3.5 h-3.5 text-emerald-400" />
+                <BarChart3 className="w-3.5 h-3.5 text-neutral-400" />
               </div>
-              <div className="text-2xl font-bold font-mono text-emerald-400 mt-1">
+              <div className="text-2xl font-bold font-mono text-white mt-1">
                 {currentTick ? `${currentTick.currentRps} RPS` : completedResult ? `${completedResult.avgRps} RPS` : '—'}
               </div>
-              <div className="text-[11px] text-slate-500 mt-1">Requests / second</div>
+              <div className="text-[11px] text-neutral-500 mt-1">Requests / second</div>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
-              <div className="flex items-center justify-between text-slate-400 text-xs">
+            <div className="p-4 rounded-2xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800/80 shadow-2xl">
+              <div className="flex items-center justify-between text-neutral-400 text-xs">
                 <span>ACTIVE LOAD</span>
-                <Cpu className="w-3.5 h-3.5 text-indigo-400" />
+                <Cpu className="w-3.5 h-3.5 text-neutral-400" />
               </div>
-              <div className="text-2xl font-bold font-mono text-slate-100 mt-1">
+              <div className="text-2xl font-bold font-mono text-white mt-1">
                 {currentTick ? `${currentTick.activeVUs} VUs` : completedResult ? `${completedResult.totalRequests} reqs` : '—'}
               </div>
-              <div className="text-[11px] text-slate-500 mt-1">Virtual users ramped</div>
+              <div className="text-[11px] text-neutral-500 mt-1">Virtual users ramped</div>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
-              <div className="flex items-center justify-between text-slate-400 text-xs">
+            <div className="p-4 rounded-2xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800/80 shadow-2xl">
+              <div className="flex items-center justify-between text-neutral-400 text-xs">
                 <span>ERROR RATE</span>
-                <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+                <AlertTriangle className="w-3.5 h-3.5 text-neutral-400" />
               </div>
-              <div className="text-2xl font-bold font-mono text-rose-400 mt-1">
+              <div className="text-2xl font-bold font-mono text-white mt-1">
                 {currentTick ? `${currentTick.errorRate}%` : completedResult ? `${completedResult.errorRate}%` : '0%'}
               </div>
-              <div className="text-[11px] text-slate-500 mt-1">HTTP 5xx / Timeouts</div>
+              <div className="text-[11px] text-neutral-500 mt-1">HTTP 5xx / Timeouts</div>
             </div>
           </div>
 
           {/* Real-time Latency Sparkline Bar Display */}
-          <div className="p-6 rounded-xl bg-slate-900/90 border border-slate-800 space-y-4">
+          <div className="p-6 rounded-2xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800/80 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-semibold text-slate-200 flex items-center space-x-2">
-                <BarChart3 className="w-4 h-4 text-sky-400" />
+              <div className="text-sm font-semibold text-white flex items-center space-x-2">
+                <BarChart3 className="w-4 h-4 text-neutral-400" />
                 <span>Real-Time Latency Timeline (P95 Distribution)</span>
               </div>
-              <span className="text-xs font-mono text-slate-400">
-                {isRunning ? '● Live Streaming Active' : completedResult ? 'Run Completed' : 'Awaiting Test'}
+              <span className="text-xs font-mono text-neutral-400 flex items-center space-x-1.5">
+                <span className={`w-2 h-2 rounded-full ${isRunning ? 'bg-white animate-pulse' : 'bg-neutral-600'}`} />
+                <span>{isRunning ? 'Streaming Live' : completedResult ? 'Run Completed' : 'Awaiting Test'}</span>
               </span>
             </div>
 
-            <div className="h-44 w-full bg-slate-950 rounded-lg border border-slate-800/80 p-4 flex items-end justify-between space-x-1 overflow-hidden">
+            <div className="h-44 w-full bg-neutral-900/60 rounded-xl border border-neutral-800 p-4 flex items-end justify-between space-x-1.5 overflow-hidden">
               {activeSnapshots.length === 0 ? (
-                <div className="w-full h-full flex items-center justify-center text-xs text-slate-600 font-mono">
+                <div className="w-full h-full flex items-center justify-center text-xs text-neutral-500 font-mono">
                   Execute benchmark to capture live P95 latency distribution curves
                 </div>
               ) : (
@@ -636,10 +749,10 @@ export default function DashboardPage() {
                       <div
                         style={{ height: `${height}px` }}
                         className={`w-full rounded-t transition-all ${
-                          isHigh ? 'bg-rose-500/80' : 'bg-sky-500/80'
+                          isHigh ? 'bg-neutral-200' : 'bg-neutral-500 hover:bg-white'
                         }`}
                       />
-                      <span className="text-[9px] text-slate-500 mt-1 font-mono">
+                      <span className="text-[9px] text-neutral-500 mt-1 font-mono">
                         {snap.p95LatencyMs}m
                       </span>
                     </div>
@@ -651,17 +764,17 @@ export default function DashboardPage() {
 
           {/* AI Performance Advisor & Bottleneck Diagnostics Card */}
           {diagnosis && (
-            <div className="p-6 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
+            <div className="p-6 rounded-2xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800/80 space-y-4 shadow-2xl">
               <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <div className="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-500/30 flex items-center justify-center text-sky-400">
+                <div className="flex items-center space-x-3">
+                  <div className="w-8 h-8 rounded-xl bg-white/5 border border-neutral-700 flex items-center justify-center text-white">
                     <Sparkles className="w-4 h-4" />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-slate-100 text-sm">{diagnosis.headline}</h4>
-                    <span className="text-xs text-slate-400 font-mono">
-                      Category: <span className="text-sky-400 capitalize">{diagnosis.category}</span> | Severity:{' '}
-                      <span className={diagnosis.severity === 'critical' ? 'text-rose-400' : 'text-emerald-400'}>
+                    <h4 className="font-semibold text-white text-sm">{diagnosis.headline}</h4>
+                    <span className="text-xs text-neutral-400 font-mono">
+                      Category: <span className="text-neutral-200 capitalize">{diagnosis.category}</span> | Severity:{' '}
+                      <span className="text-white font-bold">
                         {diagnosis.severity.toUpperCase()}
                       </span>
                     </span>
@@ -671,22 +784,22 @@ export default function DashboardPage() {
 
               {/* Confirmed Facts vs Hypotheses */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800 space-y-2">
-                  <span className="text-slate-400 font-semibold block uppercase tracking-wider text-[10px]">
+                <div className="p-4 rounded-xl bg-neutral-900/80 border border-neutral-800 space-y-2">
+                  <span className="text-neutral-400 font-semibold block uppercase tracking-wider text-[10px]">
                     Confirmed Facts (Telemetry Data)
                   </span>
-                  <ul className="space-y-1.5 text-slate-300 list-disc list-inside">
+                  <ul className="space-y-1.5 text-neutral-200 list-disc list-inside">
                     {diagnosis.confirmedFacts.map((fact, idx) => (
                       <li key={idx}>{fact}</li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800 space-y-2">
-                  <span className="text-slate-400 font-semibold block uppercase tracking-wider text-[10px]">
+                <div className="p-4 rounded-xl bg-neutral-900/80 border border-neutral-800 space-y-2">
+                  <span className="text-neutral-400 font-semibold block uppercase tracking-wider text-[10px]">
                     Root Cause Hypotheses
                   </span>
-                  <ul className="space-y-1.5 text-slate-300 list-disc list-inside">
+                  <ul className="space-y-1.5 text-neutral-200 list-disc list-inside">
                     {diagnosis.hypotheses.map((hyp, idx) => (
                       <li key={idx}>{hyp}</li>
                     ))}
@@ -696,47 +809,48 @@ export default function DashboardPage() {
 
               {/* Actionable Engineering Recommendations */}
               <div className="space-y-3 pt-2">
-                <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                <div className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
                   Recommended Engineering Remediation
                 </div>
                 {diagnosis.recommendations.map((rec, i) => (
-                  <div key={i} className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-2 text-xs">
-                    <div className="font-medium text-slate-200 flex items-center space-x-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <div key={i} className="p-4 rounded-xl bg-neutral-900/80 border border-neutral-800 space-y-2 text-xs">
+                    <div className="font-medium text-white flex items-center space-x-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-white" />
                       <span>{rec.title}</span>
                     </div>
-                    <p className="text-slate-400">{rec.description}</p>
+                    <p className="text-neutral-400">{rec.description}</p>
                     {rec.actionableSnippet && (
-                      <pre className="p-2 rounded bg-[#070b12] text-sky-300 font-mono text-[11px] overflow-x-auto border border-slate-800">
+                      <pre className="p-3 rounded-lg bg-black text-neutral-200 font-mono text-[11px] overflow-x-auto border border-neutral-800">
                         <code>{rec.actionableSnippet}</code>
                       </pre>
                     )}
                   </div>
                 ))}
               </div>
-            {/* Action buttons on run completion */}
-            {completedResult && (
-              <div className="pt-2 flex items-center space-x-3">
-                <a
-                  href={`/runs/${completedResult.runId}`}
-                  className="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-medium text-white flex items-center space-x-2 transition shadow-md shadow-sky-600/20"
-                >
-                  <span>View Full Performance Report</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  href={`/compare?runId=${completedResult.runId}`}
-                  className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 flex items-center space-x-2 border border-slate-700 transition"
-                >
-                  <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Compare in Experiment Lab</span>
-                </a>
-              </div>
-            )}
-          </div>
-        )}
+
+              {/* Action buttons on run completion */}
+              {completedResult && (
+                <div className="pt-2 flex items-center space-x-3">
+                  <a
+                    href={`/runs/${completedResult.runId}`}
+                    className="px-4 py-2 rounded-xl bg-white hover:bg-neutral-200 text-xs font-semibold text-black flex items-center space-x-2 transition shadow-lg"
+                  >
+                    <span>View Full Performance Report</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </a>
+                  <a
+                    href={`/compare?runId=${completedResult.runId}`}
+                    className="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-xs font-medium text-white flex items-center space-x-2 border border-neutral-700 transition"
+                  >
+                    <TrendingUp className="w-3.5 h-3.5 text-white" />
+                    <span>Compare in Experiment Lab</span>
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
-  </div>
   );
 }

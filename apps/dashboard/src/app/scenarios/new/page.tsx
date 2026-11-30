@@ -168,21 +168,21 @@ export default function NewScenarioPage() {
       <div className="space-y-1">
         <Link
           href="/"
-          className="inline-flex items-center space-x-1.5 text-xs text-slate-400 hover:text-slate-200 transition"
+          className="inline-flex items-center space-x-1.5 text-xs text-neutral-400 hover:text-neutral-200 transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Dashboard</span>
         </Link>
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400">
+            <div className="w-9 h-9 rounded-lg bg-white/5 border border-neutral-700 flex items-center justify-center text-neutral-200">
               <Layers className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-100">
+              <h1 className="text-2xl font-bold tracking-tight text-white">
                 Visual Scenario Designer
               </h1>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-neutral-400">
                 Build realistic traffic simulations, multi-step API journeys, and strict SLA latency gates.
               </p>
             </div>
@@ -191,7 +191,7 @@ export default function NewScenarioPage() {
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="px-4 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-medium text-white flex items-center space-x-2 transition shadow-lg shadow-sky-600/20"
+            className="px-4 py-2.5 rounded-lg bg-white text-black hover:bg-neutral-200 text-xs font-medium text-white flex items-center space-x-2 transition shadow-lg shadow-xl"
           >
             <Save className="w-4 h-4" />
             <span>{isSaving ? 'Saving Scenario...' : 'Save Scenario'}</span>
@@ -203,22 +203,22 @@ export default function NewScenarioPage() {
         {/* Left Column: General & Target Verification */}
         <div className="lg:col-span-1 space-y-6">
           {/* Target Verification Card */}
-          <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
+          <div className="p-5 rounded-xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800 space-y-4">
             <div className="flex items-center space-x-2">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <h3 className="text-sm font-semibold text-slate-200">Target Authorization Gate</h3>
+              <h3 className="text-sm font-semibold text-neutral-200">Target Authorization Gate</h3>
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-neutral-400">
               ScaleLab enforces target verification to ensure tests only execute against authorized infrastructure.
             </p>
 
             <div className="space-y-2">
-              <label className="text-[11px] font-mono text-slate-400 uppercase">Target Base URL</label>
+              <label className="text-[11px] font-mono text-neutral-400 uppercase">Target Base URL</label>
               <input
                 type="text"
                 value={targetBaseUrl}
                 onChange={(e) => setTargetBaseUrl(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 focus:outline-none focus:border-sky-500"
+                className="w-full bg-neutral-900/90 border border-neutral-800 rounded-lg px-3 py-2 text-xs font-mono text-neutral-200 focus:outline-none focus:border-neutral-500"
                 placeholder="http://localhost:4000"
               />
             </div>
@@ -229,7 +229,7 @@ export default function NewScenarioPage() {
               className={`w-full py-2 px-3 rounded-lg text-xs font-medium flex items-center justify-center space-x-1.5 transition ${
                 targetVerificationStatus === 'verified'
                   ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-800/60'
-                  : 'bg-slate-800 hover:bg-slate-750 text-slate-200 border border-slate-700'
+                  : 'bg-neutral-900 hover:bg-slate-750 text-neutral-200 border border-neutral-700'
               }`}
             >
               {isVerifying ? (
@@ -248,23 +248,23 @@ export default function NewScenarioPage() {
             </button>
 
             {verificationDetails && (
-              <div className="p-3 rounded bg-slate-950 border border-slate-800/80 text-[11px] font-mono text-slate-400 space-y-1">
+              <div className="p-3 rounded bg-neutral-900/90 border border-neutral-800 text-[11px] font-mono text-neutral-400 space-y-1">
                 <div>Status: <span className="text-emerald-400">{verificationDetails.status}</span></div>
-                <div>Service: <span className="text-slate-200">{verificationDetails.service}</span></div>
+                <div>Service: <span className="text-neutral-200">{verificationDetails.service}</span></div>
               </div>
             )}
           </div>
 
           {/* Traffic Profile Settings */}
-          <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
+          <div className="p-5 rounded-xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800 space-y-4">
             <div className="flex items-center space-x-2">
               <Flame className="w-4 h-4 text-amber-400" />
-              <h3 className="text-sm font-semibold text-slate-200">Load Pattern & Concurrency</h3>
+              <h3 className="text-sm font-semibold text-neutral-200">Load Pattern & Concurrency</h3>
             </div>
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="text-[11px] font-mono text-slate-400 block mb-1">LOAD SHAPE</label>
+                <label className="text-[11px] font-mono text-neutral-400 block mb-1">LOAD SHAPE</label>
                 <div className="grid grid-cols-2 gap-2">
                   {(['constant', 'ramp-up', 'spike', 'stress'] as LoadPattern[]).map((pattern) => (
                     <button
@@ -272,8 +272,8 @@ export default function NewScenarioPage() {
                       onClick={() => setLoadPattern(pattern)}
                       className={`p-2 rounded-lg font-mono text-[11px] capitalize transition ${
                         loadPattern === pattern
-                          ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                          : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-slate-200'
+                          ? 'bg-white/10 text-neutral-300 border border-neutral-500/40'
+                          : 'bg-neutral-900/90 text-neutral-400 border border-neutral-800 hover:text-neutral-200'
                       }`}
                     >
                       {pattern}
@@ -284,33 +284,33 @@ export default function NewScenarioPage() {
 
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div>
-                  <label className="text-[11px] font-mono text-slate-400 block mb-1">VIRTUAL USERS</label>
+                  <label className="text-[11px] font-mono text-neutral-400 block mb-1">VIRTUAL USERS</label>
                   <input
                     type="number"
                     value={virtualUsers}
                     onChange={(e) => setVirtualUsers(parseInt(e.target.value, 10) || 1)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                    className="w-full bg-neutral-900/90 border border-neutral-800 rounded px-2.5 py-1.5 text-xs font-mono text-white"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-mono text-slate-400 block mb-1">DURATION (SEC)</label>
+                  <label className="text-[11px] font-mono text-neutral-400 block mb-1">DURATION (SEC)</label>
                   <input
                     type="number"
                     value={durationSeconds}
                     onChange={(e) => setDurationSeconds(parseInt(e.target.value, 10) || 5)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                    className="w-full bg-neutral-900/90 border border-neutral-800 rounded px-2.5 py-1.5 text-xs font-mono text-white"
                   />
                 </div>
               </div>
 
               {loadPattern === 'ramp-up' && (
                 <div>
-                  <label className="text-[11px] font-mono text-slate-400 block mb-1">RAMP-UP PERIOD (SEC)</label>
+                  <label className="text-[11px] font-mono text-neutral-400 block mb-1">RAMP-UP PERIOD (SEC)</label>
                   <input
                     type="number"
                     value={rampUpSeconds}
                     onChange={(e) => setRampUpSeconds(parseInt(e.target.value, 10) || 1)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                    className="w-full bg-neutral-900/90 border border-neutral-800 rounded px-2.5 py-1.5 text-xs font-mono text-white"
                   />
                 </div>
               )}
@@ -318,34 +318,34 @@ export default function NewScenarioPage() {
           </div>
 
           {/* SLA Threshold Gates */}
-          <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
+          <div className="p-5 rounded-xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800 space-y-4">
             <div className="flex items-center space-x-2">
-              <Clock className="w-4 h-4 text-sky-400" />
-              <h3 className="text-sm font-semibold text-slate-200">SLA Regression Thresholds</h3>
+              <Clock className="w-4 h-4 text-neutral-200" />
+              <h3 className="text-sm font-semibold text-neutral-200">SLA Regression Thresholds</h3>
             </div>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="text-[11px] font-mono text-slate-400 block mb-1">MAX P95 LATENCY</label>
+                <label className="text-[11px] font-mono text-neutral-400 block mb-1">MAX P95 LATENCY</label>
                 <div className="flex items-center space-x-1">
                   <input
                     type="number"
                     value={maxP95LatencyMs}
                     onChange={(e) => setMaxP95LatencyMs(parseInt(e.target.value, 10) || 100)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-slate-100"
+                    className="w-full bg-neutral-900/90 border border-neutral-800 rounded px-2.5 py-1.5 font-mono text-white"
                   />
-                  <span className="text-slate-500 font-mono">ms</span>
+                  <span className="text-neutral-500 font-mono">ms</span>
                 </div>
               </div>
               <div>
-                <label className="text-[11px] font-mono text-slate-400 block mb-1">MAX ERROR RATE</label>
+                <label className="text-[11px] font-mono text-neutral-400 block mb-1">MAX ERROR RATE</label>
                 <div className="flex items-center space-x-1">
                   <input
                     type="number"
                     value={maxErrorRatePct}
                     onChange={(e) => setMaxErrorRatePct(parseFloat(e.target.value) || 0)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-slate-100"
+                    className="w-full bg-neutral-900/90 border border-neutral-800 rounded px-2.5 py-1.5 font-mono text-white"
                   />
-                  <span className="text-slate-500 font-mono">%</span>
+                  <span className="text-neutral-500 font-mono">%</span>
                 </div>
               </div>
             </div>
@@ -354,17 +354,17 @@ export default function NewScenarioPage() {
 
         {/* Right Column: Multi-Step API Sequence Designer */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="p-6 rounded-xl bg-slate-900 border border-slate-800 space-y-5">
+          <div className="p-6 rounded-xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800 space-y-5">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-semibold text-slate-100">Multi-Step API Sequence</h3>
-                <p className="text-xs text-slate-400">
+                <h3 className="text-base font-semibold text-white">Multi-Step API Sequence</h3>
+                <p className="text-xs text-neutral-400">
                   Virtual users will execute this sequential transaction workflow on the target.
                 </p>
               </div>
               <button
                 onClick={addStep}
-                className="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-xs font-medium flex items-center space-x-1.5 transition"
+                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-neutral-200/30 text-neutral-300 border border-neutral-500/40 text-xs font-medium flex items-center space-x-1.5 transition"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Step</span>
@@ -376,24 +376,24 @@ export default function NewScenarioPage() {
               {steps.map((step, idx) => (
                 <div
                   key={idx}
-                  className="p-4 rounded-xl bg-slate-950 border border-slate-800/80 space-y-3 relative group"
+                  className="p-4 rounded-xl bg-neutral-900/90 border border-neutral-800 space-y-3 relative group"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-2">
-                      <span className="w-6 h-6 rounded-full bg-slate-900 text-sky-400 border border-slate-700 flex items-center justify-center font-mono text-xs font-bold">
+                      <span className="w-6 h-6 rounded-full bg-neutral-950/80 backdrop-blur-xl text-neutral-200 border border-neutral-700 flex items-center justify-center font-mono text-xs font-bold">
                         {idx + 1}
                       </span>
                       <input
                         type="text"
                         value={step.name}
                         onChange={(e) => updateStep(idx, 'name', e.target.value)}
-                        className="bg-transparent text-sm font-semibold text-slate-200 focus:outline-none border-b border-transparent focus:border-sky-500"
+                        className="bg-transparent text-sm font-semibold text-neutral-200 focus:outline-none border-b border-transparent focus:border-neutral-500"
                       />
                     </div>
                     {steps.length > 1 && (
                       <button
                         onClick={() => removeStep(idx)}
-                        className="text-slate-600 hover:text-rose-400 transition"
+                        className="text-neutral-600 hover:text-rose-400 transition"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -402,11 +402,11 @@ export default function NewScenarioPage() {
 
                   <div className="grid grid-cols-4 gap-3 text-xs">
                     <div className="col-span-1">
-                      <label className="text-[10px] font-mono text-slate-500 block mb-1">HTTP METHOD</label>
+                      <label className="text-[10px] font-mono text-neutral-500 block mb-1">HTTP METHOD</label>
                       <select
                         value={step.method}
                         onChange={(e) => updateStep(idx, 'method', e.target.value as HttpMethod)}
-                        className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-slate-200 font-bold"
+                        className="w-full bg-neutral-950/80 backdrop-blur-xl border border-neutral-800 rounded px-2.5 py-1.5 font-mono text-neutral-200 font-bold"
                       >
                         <option value="GET">GET</option>
                         <option value="POST">POST</option>
@@ -416,30 +416,30 @@ export default function NewScenarioPage() {
                     </div>
 
                     <div className="col-span-2">
-                      <label className="text-[10px] font-mono text-slate-500 block mb-1">ENDPOINT PATH</label>
+                      <label className="text-[10px] font-mono text-neutral-500 block mb-1">ENDPOINT PATH</label>
                       <input
                         type="text"
                         value={step.endpoint}
                         onChange={(e) => updateStep(idx, 'endpoint', e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-slate-200"
+                        className="w-full bg-neutral-950/80 backdrop-blur-xl border border-neutral-800 rounded px-2.5 py-1.5 font-mono text-neutral-200"
                         placeholder="/api/products"
                       />
                     </div>
 
                     <div className="col-span-1">
-                      <label className="text-[10px] font-mono text-slate-500 block mb-1">EXPECTED HTTP</label>
+                      <label className="text-[10px] font-mono text-neutral-500 block mb-1">EXPECTED HTTP</label>
                       <input
                         type="number"
                         value={step.expectedStatus || 200}
                         onChange={(e) => updateStep(idx, 'expectedStatus', parseInt(e.target.value, 10))}
-                        className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-emerald-400 font-bold"
+                        className="w-full bg-neutral-950/80 backdrop-blur-xl border border-neutral-800 rounded px-2.5 py-1.5 font-mono text-emerald-400 font-bold"
                       />
                     </div>
                   </div>
 
                   {step.method !== 'GET' && (
                     <div>
-                      <label className="text-[10px] font-mono text-slate-500 block mb-1">JSON PAYLOAD</label>
+                      <label className="text-[10px] font-mono text-neutral-500 block mb-1">JSON PAYLOAD</label>
                       <textarea
                         value={typeof step.body === 'object' ? JSON.stringify(step.body, null, 2) : step.body || ''}
                         onChange={(e) => {
@@ -450,7 +450,7 @@ export default function NewScenarioPage() {
                           }
                         }}
                         rows={2}
-                        className="w-full bg-slate-900 border border-slate-800 rounded p-2 font-mono text-[11px] text-slate-300 focus:outline-none focus:border-sky-500"
+                        className="w-full bg-neutral-950/80 backdrop-blur-xl border border-neutral-800 rounded p-2 font-mono text-[11px] text-neutral-300 focus:outline-none focus:border-neutral-500"
                       />
                     </div>
                   )}

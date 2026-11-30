@@ -165,20 +165,20 @@ jobs:
       <div className="space-y-1">
         <Link
           href="/"
-          className="inline-flex items-center space-x-1.5 text-xs text-slate-400 hover:text-slate-200 transition"
+          className="inline-flex items-center space-x-1.5 text-xs text-neutral-400 hover:text-neutral-200 transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Dashboard</span>
         </Link>
         <div className="flex items-center space-x-3">
-          <div className="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400">
+          <div className="w-9 h-9 rounded-lg bg-white/5 border border-neutral-700 flex items-center justify-center text-neutral-200">
             <GitBranch className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-100">
+            <h1 className="text-2xl font-bold tracking-tight text-white">
               CI/CD Continuous Performance Regression Gates
             </h1>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-neutral-400">
               Automatically block pull requests that degrade P95 latency or exceed error rate SLAs.
             </p>
           </div>
@@ -188,57 +188,57 @@ jobs:
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Configuration & GitHub Action Generator */}
         <div className="lg:col-span-1 space-y-6">
-          <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
-            <h3 className="text-sm font-semibold text-slate-200">Quality Gate SLA Thresholds</h3>
-            <p className="text-xs text-slate-400">
+          <div className="p-5 rounded-xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800 space-y-4">
+            <h3 className="text-sm font-semibold text-neutral-200">Quality Gate SLA Thresholds</h3>
+            <p className="text-xs text-neutral-400">
               Any PR exceeding these limits triggers a failed status check in GitHub Actions.
             </p>
 
             <div className="space-y-3 text-xs font-mono">
               <div>
-                <label className="text-slate-500 block mb-1">MAX P95 LATENCY GATE</label>
+                <label className="text-neutral-500 block mb-1">MAX P95 LATENCY GATE</label>
                 <div className="flex items-center space-x-2">
                   <input
                     type="number"
                     value={p95Threshold}
                     onChange={(e) => setP95Threshold(parseInt(e.target.value, 10) || 100)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-slate-100"
+                    className="w-full bg-neutral-900/90 border border-neutral-800 rounded px-2.5 py-1.5 text-white"
                   />
-                  <span className="text-slate-400">ms</span>
+                  <span className="text-neutral-400">ms</span>
                 </div>
               </div>
 
               <div>
-                <label className="text-slate-500 block mb-1">MAX HTTP ERROR RATE</label>
+                <label className="text-neutral-500 block mb-1">MAX HTTP ERROR RATE</label>
                 <div className="flex items-center space-x-2">
                   <input
                     type="number"
                     value={errorThreshold}
                     onChange={(e) => setErrorThreshold(parseFloat(e.target.value) || 0)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-slate-100"
+                    className="w-full bg-neutral-900/90 border border-neutral-800 rounded px-2.5 py-1.5 text-white"
                   />
-                  <span className="text-slate-400">%</span>
+                  <span className="text-neutral-400">%</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* GitHub Action Snippet */}
-          <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+          <div className="p-5 rounded-xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-200 flex items-center space-x-1.5">
-                <Terminal className="w-3.5 h-3.5 text-sky-400" />
+              <span className="text-xs font-semibold text-neutral-200 flex items-center space-x-1.5">
+                <Terminal className="w-3.5 h-3.5 text-neutral-200" />
                 <span>.github/workflows/bench.yml</span>
               </span>
               <button
                 onClick={copyYaml}
-                className="text-xs text-slate-400 hover:text-slate-200 flex items-center space-x-1 font-mono transition"
+                className="text-xs text-neutral-400 hover:text-neutral-200 flex items-center space-x-1 font-mono transition"
               >
                 <Copy className="w-3 h-3" />
                 <span>{copied ? 'Copied!' : 'Copy'}</span>
               </button>
             </div>
-            <pre className="p-3 rounded-lg bg-slate-950 text-slate-300 font-mono text-[10px] overflow-x-auto border border-slate-800 leading-relaxed">
+            <pre className="p-3 rounded-lg bg-neutral-900/90 text-neutral-300 font-mono text-[10px] overflow-x-auto border border-neutral-800 leading-relaxed">
               <code>{githubActionYaml}</code>
             </pre>
           </div>
@@ -246,18 +246,18 @@ jobs:
 
         {/* Right Column: Commit Benchmark History & Regression Log */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="p-6 rounded-xl bg-slate-900 border border-slate-800 space-y-5">
+          <div className="p-6 rounded-xl bg-neutral-950/80 backdrop-blur-xl border border-neutral-800 space-y-5">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-semibold text-slate-100">
+                <h3 className="text-base font-semibold text-white">
                   Continuous Benchmark Audit Trail
                 </h3>
-                <span className="text-xs font-mono text-slate-500">Live PR & Commit Quality Gates</span>
+                <span className="text-xs font-mono text-neutral-500">Live PR & Commit Quality Gates</span>
               </div>
               <button
                 onClick={handleTriggerGate}
                 disabled={isSimulatingCheck}
-                className="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-medium text-white flex items-center space-x-1.5 transition shadow"
+                className="px-3.5 py-1.5 rounded-lg bg-white text-black hover:bg-neutral-200 text-xs font-medium text-white flex items-center space-x-1.5 transition shadow"
               >
                 {isSimulatingCheck ? (
                   <>
@@ -284,7 +284,7 @@ jobs:
                     key={i}
                     className={`p-4 rounded-xl border transition ${
                       isPassed
-                        ? 'bg-slate-950/80 border-slate-800'
+                        ? 'bg-neutral-900/90/80 border-neutral-800'
                         : 'bg-rose-950/20 border-rose-500/40'
                     }`}
                   >
@@ -295,25 +295,25 @@ jobs:
                         ) : (
                           <XCircle className="w-4 h-4 text-rose-400" />
                         )}
-                        <span className="font-mono text-xs font-bold text-slate-200">
+                        <span className="font-mono text-xs font-bold text-neutral-200">
                           {run.commitSha || run.commit}
                         </span>
-                        <span className="text-xs px-2 py-0.5 rounded bg-slate-900 text-sky-400 border border-slate-800 font-mono">
+                        <span className="text-xs px-2 py-0.5 rounded bg-neutral-950/80 backdrop-blur-xl text-neutral-200 border border-neutral-800 font-mono">
                           {run.branch}
                         </span>
                       </div>
-                      <span className="text-xs font-mono text-slate-500">
+                      <span className="text-xs font-mono text-neutral-500">
                         {new Date(run.createdAt || Date.now()).toLocaleTimeString()}
                       </span>
                     </div>
 
-                    <div className="text-xs text-slate-300 font-medium mt-2">
+                    <div className="text-xs text-neutral-300 font-medium mt-2">
                       {run.message}
                     </div>
 
-                    <div className="grid grid-cols-3 gap-3 pt-3 mt-3 border-t border-slate-800/80 text-xs font-mono">
+                    <div className="grid grid-cols-3 gap-3 pt-3 mt-3 border-t border-neutral-800 text-xs font-mono">
                       <div>
-                        <span className="text-slate-500 block text-[10px]">P95 LATENCY</span>
+                        <span className="text-neutral-500 block text-[10px]">P95 LATENCY</span>
                         <span
                           className={`font-bold ${
                             p95 > p95Threshold ? 'text-rose-400' : 'text-emerald-400'
@@ -323,17 +323,17 @@ jobs:
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[10px]">ERROR RATE</span>
+                        <span className="text-neutral-500 block text-[10px]">ERROR RATE</span>
                         <span
                           className={`font-bold ${
-                            errRate > errorThreshold ? 'text-rose-400' : 'text-slate-200'
+                            errRate > errorThreshold ? 'text-rose-400' : 'text-neutral-200'
                           }`}
                         >
                           {errRate}%
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[10px]">STATUS GATE</span>
+                        <span className="text-neutral-500 block text-[10px]">STATUS GATE</span>
                         <span
                           className={`font-bold uppercase ${
                             isPassed ? 'text-emerald-400' : 'text-rose-400'
