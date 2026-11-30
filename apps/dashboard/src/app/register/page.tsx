@@ -84,6 +84,7 @@ export default function RegisterPage() {
     };
     localStorage.setItem('scalelab_user', JSON.stringify(sessionUser));
     localStorage.setItem('scalelab_token', `token_${userId}`);
+    window.dispatchEvent(new Event('scalelab_auth_change'));
 
     // Route to Create New Project onboarding
     router.push('/projects/new');

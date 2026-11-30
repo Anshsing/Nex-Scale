@@ -46,6 +46,7 @@ function LoginForm() {
         const data = await res.json();
         localStorage.setItem('scalelab_user', JSON.stringify(data.user));
         localStorage.setItem('scalelab_token', data.token);
+        window.dispatchEvent(new Event('scalelab_auth_change'));
         router.push(redirectTarget);
         return;
       }
@@ -69,6 +70,7 @@ function LoginForm() {
                 };
                 localStorage.setItem('scalelab_user', JSON.stringify(sessionUser));
                 localStorage.setItem('scalelab_token', `token_${localUser.id}`);
+                window.dispatchEvent(new Event('scalelab_auth_change'));
                 router.push(redirectTarget);
                 return;
               } else {
@@ -103,6 +105,7 @@ function LoginForm() {
               };
               localStorage.setItem('scalelab_user', JSON.stringify(sessionUser));
               localStorage.setItem('scalelab_token', `token_${localUser.id}`);
+              window.dispatchEvent(new Event('scalelab_auth_change'));
               router.push(redirectTarget);
               return;
             } else {

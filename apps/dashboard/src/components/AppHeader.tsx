@@ -2,29 +2,45 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { Activity, Layers, Cpu, ShieldCheck, LogOut, User, Plus } from 'lucide-react';
 
 export default function AppHeader() {
   const router = useRouter();
+  const pathname = usePathname();
   const [currentUser, setCurrentUser] = useState<any>(null);
 
+  const checkUser = () => {
+    try {
+      const u = localStorage.getItem('scalelab_user');
+      setCurrentUser(u ? JSON.parse(u) : null);
+    } catch {
+      setCurrentUser(null);
+    }
+  };
+
   useEffect(() => {
-    const checkUser = () => {
-      try {
-        const u = localStorage.getItem('scalelab_user');
-        setCurrentUser(u ? JSON.parse(u) : null);
-      } catch {}
-    };
     checkUser();
+
+    // Listen to cross-tab storage changes and custom in-tab auth updates
     window.addEventListener('storage', checkUser);
-    return () => window.removeEventListener('storage', checkUser);
-  }, []);
+    window.addEventListener('scalelab_auth_change', checkUser);
+
+    // Also poll every 800ms as a robust fallback for client-side routing transitions
+    const interval = setInterval(checkUser, 800);
+
+    return () => {
+      window.removeEventListener('storage', checkUser);
+      window.removeEventListener('scalelab_auth_change', checkUser);
+      clearInterval(interval);
+    };
+  }, [pathname]);
 
   const handleLogout = () => {
     localStorage.removeItem('scalelab_user');
     localStorage.removeItem('scalelab_token');
     setCurrentUser(null);
+    window.dispatchEvent(new Event('scalelab_auth_change'));
     router.push('/');
     window.location.reload();
   };
@@ -48,19 +64,39 @@ export default function AppHeader() {
         {/* Center Navigation Links (Visible when logged in) */}
         {currentUser ? (
           <div className="hidden md:flex items-center space-x-6 text-xs font-mono">
-            <Link href="/" className="text-neutral-400 hover:text-white transition flex items-center space-x-1.5">
+            <Link
+              href="/"
+              className={`transition flex items-center space-x-1.5 ${
+                pathname === '/' ? 'text-white font-semibold' : 'text-neutral-400 hover:text-white'
+              }`}
+            >
               <Activity className="w-3.5 h-3.5" />
               <span>Testing Suite</span>
             </Link>
-            <Link href="/scenarios/new" className="text-neutral-400 hover:text-white transition flex items-center space-x-1.5">
+            <Link
+              href="/scenarios/new"
+              className={`transition flex items-center space-x-1.5 ${
+                pathname === '/scenarios/new' ? 'text-white font-semibold' : 'text-neutral-400 hover:text-white'
+              }`}
+            >
               <Layers className="w-3.5 h-3.5" />
               <span>Scenario Designer</span>
             </Link>
-            <Link href="/traces" className="text-neutral-400 hover:text-white transition flex items-center space-x-1.5">
+            <Link
+              href="/traces"
+              className={`transition flex items-center space-x-1.5 ${
+                pathname === '/traces' ? 'text-white font-semibold' : 'text-neutral-400 hover:text-white'
+              }`}
+            >
               <Cpu className="w-3.5 h-3.5" />
               <span>Trace Waterfall</span>
             </Link>
-            <Link href="/cicd" className="text-neutral-400 hover:text-white transition flex items-center space-x-1.5">
+            <Link
+              href="/cicd"
+              className={`transition flex items-center space-x-1.5 ${
+                pathname === '/cicd' ? 'text-white font-semibold' : 'text-neutral-400 hover:text-white'
+              }`}
+            >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>CI/CD Gates</span>
             </Link>
@@ -84,7 +120,7 @@ export default function AppHeader() {
               </Link>
               <div className="flex items-center space-x-2 px-3 py-1 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300">
                 <User className="w-3.5 h-3.5" />
-                <span className="font-medium max-w-[100px] truncate">{currentUser.name}</span>
+                <span className="font-medium max-w-[120px] truncate">{currentUser.name}</span>
               </div>
               <button
                 onClick={handleLogout}
@@ -104,7 +140,7 @@ export default function AppHeader() {
               </Link>
               <Link
                 href="/register"
-                className="px-4 py-1.5 rounded-lg bg-white hover:bg-neutral-200 text-black font-semibold transition shadow-md shadow-white/10"
+                className="px-3 py-1.5 rounded-lg bg-white hover:bg-neutral-200 text-black font-semibold transition shadow-sm"
               >
                 Register
               </Link>
