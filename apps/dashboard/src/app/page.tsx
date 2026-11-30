@@ -32,10 +32,26 @@ const API_BASE = 'http://localhost:3001';
 const TARGET_API = 'http://localhost:4000';
 
 export default function DashboardPage() {
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<any>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const u = localStorage.getItem('scalelab_user');
+        return u ? JSON.parse(u) : null;
+      } catch {}
+    }
+    return null;
+  });
   const [authChecked, setAuthChecked] = useState(false);
 
-  const [projects, setProjects] = useState<any[]>([]);
+  const [projects, setProjects] = useState<any[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const p = localStorage.getItem('scalelab_projects');
+        return p ? JSON.parse(p) : [];
+      } catch {}
+    }
+    return [];
+  });
   const [selectedScenario, setSelectedScenario] = useState<any>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
